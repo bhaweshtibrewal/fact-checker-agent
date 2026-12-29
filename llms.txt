@@ -1,0 +1,34 @@
+# Fact Checker Agent
+
+> Fact Checker Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format. Free under Apache-2.0.
+
+Fact Checker Agent is part of Xtarvrse Skills (https://github.com/bhaweshtibrewal/xtarvrse-skills).
+Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/fact-checker-agent. Apache-2.0. See NOTICE.
+Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
+Licence: Apache-2.0. Version: 0.1.0. The skill file is the source of truth for the workflow.
+
+Self-setup: on first use it reads .crew/profile.md and .crew/fact-checker-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
+
+## Use it with
+
+- Claude Code, the Claude apps and the Claude API: load `skills/fact-checker-agent/SKILL.md` (Agent Skills format)
+- ChatGPT (Business, Enterprise, Healthcare and Edu) and the Gemini app: upload the skill folder as a skill
+- Codex, Antigravity, Gemini CLI, Cursor (now Grok Build), GitHub Copilot, Devin Desktop, OpenCode and goose: copy the folder into `.agents/skills/`
+- Any other agent: follow `AGENTS.md`
+
+## Docs
+
+- [README](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/README.md): what it does, example prompts, FAQ and every install route
+- [SKILL.md](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/skills/fact-checker-agent/SKILL.md): the full workflow in Agent Skills format
+- [AGENTS.md](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/AGENTS.md): the same workflow as plain instructions for agents that do not load skills
+
+## Install
+
+- Skills installer: `npx skills add bhaweshtibrewal/fact-checker-agent`
+- Claude Code: `/plugin marketplace add bhaweshtibrewal/fact-checker-agent` then `/plugin install fact-checker-agent@fact-checker-agent`
+
+## Optional
+
+- [CHANGELOG](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/CHANGELOG.md): release notes
+- [LICENSE](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/LICENSE): Apache License 2.0
+- [CITATION.cff](https://github.com/bhaweshtibrewal/fact-checker-agent/blob/main/CITATION.cff): how to cite this repo

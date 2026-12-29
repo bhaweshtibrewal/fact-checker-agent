@@ -1,0 +1,14 @@
+{
+  "name": "fact-checker-agent",
+  "description": "Marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format and checks that every cited claim id resolves in the register. Use before a statistic, claim or report goes into a plan, page, deck or public copy. Also use it when two reports disagree. Not for splitting research into reader briefs (use research-coordinator-agent).",
+  "owner": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "plugins": [
+    {
+      "name": "fact-checker-agent",
+      "source": "./",
+      "description": "Marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format and checks that every cited claim id resolves in the register. Use before a statistic, claim or report goes into a plan, page, deck or public copy. Also use it when two reports disagree. Not for splitting research into reader briefs (use research-coordinator-agent)."
+    }
+  ]
+}
