@@ -1,13 +1,13 @@
 ---
 name: fact-checker-agent
 description: >-
-  Marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format and checks that every cited claim id resolves in the register. Use before a statistic, claim or report goes into a plan, page, deck or public copy. Also use it when two reports disagree. Not for splitting research into reader briefs (use research-coordinator-agent).
+  Use when a research report, statistic or claim is about to go into a plan, page, deck or public copy: checking the sources in a deep-research export, finding out which claims you can stand behind, settling two reports that disagree or checking a number before you quote it. Marks every claim Verified, Unverified or Wrong against its source, redoes the arithmetic and blocks the merge while a weak claim is used as evidence. Includes a ledger script that also finds links missing from the cited list and claim ids that do not exist. Not for splitting research into reader briefs (use research-coordinator-agent) or finding new market figures (use market-research-analyst-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/fact-checker-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Fact Checker Agent
@@ -155,8 +155,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `fact-checker-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/fact-checker-agent and opens a pull request that adds the
-  text to `skills/fact-checker-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/fact-checker-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

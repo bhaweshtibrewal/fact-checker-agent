@@ -1,0 +1,4 @@
+id,claim,source,status,checked_on,evidence,used_as_evidence,note
+C1,Rival starter plan costs $12 per month,https://rival.example/pricing,Verified,2026-11-20,pricing table row 1,yes,
+C2,Market grew 40% to $2.1 billion from $1.6 billion,https://research.example/report,Wrong,2026-11-20,page 4,no,1.6 to 2.1 is 31% not 40%
+C3,Most buyers switch within a year,https://blog.example/post,Unverified,,,no,no number or study behind it
