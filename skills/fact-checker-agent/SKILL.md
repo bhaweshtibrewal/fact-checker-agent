@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/fact-checker-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Fact Checker Agent
@@ -113,6 +113,11 @@ vote. Arithmetic is redone. A price, limit or law is rechecked on the official p
 - `ledger.csv`: every claim, its source, status, check date and evidence.
 - A short summary: counts per status and what was cut from the evidence.
 - Exit code 0 only when the evidence set is clean.
+
+## What the script does not see
+
+`claim_ledger.py` checks the form of the ledger, not the truth: it cannot tell if the evidence is really on the page.
+It sees only full links that start with http, so a source named in words alone is never cross-checked.
 
 ## Quality checklist
 

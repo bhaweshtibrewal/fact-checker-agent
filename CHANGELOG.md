@@ -2,6 +2,17 @@
 
 All notable changes to Fact Checker Agent are listed here. Versions follow semantic versioning.
 
+## v0.4.1
+
+Fixes to `claim_ledger.py`. Some of these gave a false "all good", so run `check`, `crosscheck` and `ids` again on ledgers you passed before.
+
+- Fixed: a weak claim marked `x` or `Yes (table 2)` in `used_as_evidence` was not blocked. Now only a blank or a clear no counts as not used. A word it does not know is named and counted as used.
+- Fixed: a chapter called "Sources of traffic" was taken for the list of sources, so every link after it counted as cited. The heading must now name the list and nothing else, the last such heading is used and links after the list no longer count as cited.
+- Fixed: in a ledger saved by Excel the id column was not found, so two rows with one id passed. Files with a byte order mark, semicolons, tabs or another header case are read. A missing column stops the run.
+- Fixed: an empty ledger, a report with no links or a report with no ids passed. That is now exit 2 with a line that says nothing was checked.
+- Fixed: a `checked_on` date in the future passed. It is now a problem.
+- `ids` names the ids it did not check because the register has no id with that prefix.
+
 ## v0.4.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

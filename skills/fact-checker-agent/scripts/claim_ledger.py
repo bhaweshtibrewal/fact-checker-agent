@@ -10,11 +10,14 @@
                                                             exit 1 when a cited id (S-12, CL-104) is not in the register
 
 Standard library only. Nothing is written except what you redirect yourself.
+Exit codes: 0 clean, 1 something to fix, 2 nothing was checked (a missing file, no rows, no links, an unknown column).
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import datetime as dt
+import io
 import re
 import sys
 import urllib.error
@@ -22,9 +25,36 @@ import urllib.request
 
 COLUMNS = ["id", "claim", "source", "status", "checked_on", "evidence", "used_as_evidence", "note"]
 STATUSES = ("Verified", "Unverified", "Wrong")
-CITED_HEADING = re.compile(r"^#{1,6}\s*(works cited|references|sources|bibliography|citations)\b.*$", re.I | re.M)
+NEEDED = ["id", "claim", "source", "status", "used_as_evidence"]
+_LIST = r"(?:works cited|references|sources|bibliography|citations)"
+# The whole heading must name the list: "Sources of traffic" is a chapter, not a list of sources.
+CITED_HEADING = re.compile(rf"^(#{{1,6}})[ \t]*(?:\d+[.)]?[ \t]+)?[*_]*{_LIST}(?:[ \t]+(?:and|&)[ \t]+(?:{_LIST}|notes)|[ \t]+(?:cited|used|consulted))?"
+                           r"[ \t]*(?:\([^)\n]*\))?[ \t]*:?[*_]*:?[ \t]*#*[ \t]*$", re.I | re.M)
 URL = re.compile(r"https?\\?:(?://|\\/\\/)[^\s<>\"'\]|]+", re.I)
 EXT_DIGITS = re.compile(r"(\.(?:html?|pdf|php|aspx?|md))(\d{1,3})$", re.I)
+
+
+class Stop(Exception):
+    """Nothing could be checked: the run ends with exit 2 and one line that says why."""
+
+
+def read_text(path) -> str:
+    """UTF-8 with or without a byte order mark (Excel writes one), or UTF-16 with one."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
+def read_table(path, needed) -> list[dict]:
+    """CSV rows with the header in lower case. Commas, semicolons or tabs. A missing column stops the run."""
+    text = read_text(path)
+    first = text.lstrip().split("\n", 1)[0]
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=max(",;\t", key=first.count))
+    head = [re.sub(r"[\s-]+", "_", h.strip().lower()) for h in next(reader, [])]
+    missing = [c for c in needed if c not in head]
+    if missing:
+        raise Stop(f"{path}: no column {', '.join(missing)} (found: {', '.join(h for h in head if h) or 'nothing'})")
+    return [dict(zip(head, row + [""] * (len(head) - len(row)))) for row in reader]
 
 
 def clean_url(raw: str) -> str:
@@ -53,8 +83,14 @@ def extract(text: str) -> list[str]:
 
 
 def split_cited(text: str) -> tuple[str, str]:
-    m = CITED_HEADING.search(text)
-    return (text, "") if not m else (text[:m.start()], text[m.start():])
+    """(everything else, the source list). The list is the last heading that names one, up to the next heading of its level."""
+    found = list(CITED_HEADING.finditer(text))
+    if not found:
+        return text, ""
+    m = found[-1]
+    nxt = re.compile(rf"^#{{1,{len(m.group(1))}}}[ \t]+\S", re.M).search(text, m.end())
+    end = nxt.start() if nxt else len(text)
+    return text[:m.start()] + text[end:], text[m.start():end]
 
 
 def crosscheck(text: str) -> dict:
@@ -77,15 +113,32 @@ def fetch_status(url: str, timeout: float = 10.0) -> str:
         return f"error: {type(e).__name__}"
 
 
+YES = {"yes", "y", "true", "1", "x", "used", chr(0x2713), chr(0x2714)}
+NO = {"", "no", "n", "false", "0", "none", "na", "n/a", "-", "unused", chr(0x2717), chr(0x2718)}
+
+
 def truthy(v: str) -> bool:
-    return (v or "").strip().lower() in {"yes", "y", "true", "1"}
+    """Used as evidence? Only a blank or a clear no is a no, so an unclear answer can never hide a weak claim."""
+    return used_word(v) not in NO
 
 
-def check_rows(rows: list[dict]) -> tuple[list[str], list[str], dict]:
+def used_word(v: str) -> str:
+    words = (v or "").strip().lower().split()
+    return (words[0].rstrip(".,;:!") or words[0]) if words else ""
+
+
+def blank(row: dict) -> bool:
+    return not any(v.strip() for v in row.values() if isinstance(v, str))
+
+
+def check_rows(rows: list[dict], today=None) -> tuple[list[str], list[str], dict]:
+    today = today or dt.date.today()
     problems, blocking = [], []
     tally = {s: 0 for s in STATUSES}
     ids = set()
     for lineno, r in enumerate(rows, start=2):
+        if blank(r):
+            continue  # Excel leaves lines with only commas
         rid = (r.get("id") or "").strip() or f"row {lineno}"
         if rid in ids:
             problems.append(f"{rid}: duplicate id")
@@ -105,6 +158,13 @@ def check_rows(rows: list[dict]) -> tuple[list[str], list[str], dict]:
             problems.append(f"{rid}: Verified needs evidence (the exact place on the source page)")
         if status == "Wrong" and not (r.get("note") or "").strip():
             problems.append(f"{rid}: Wrong needs a note saying what is wrong")
+        try:
+            if dt.date.fromisoformat((r.get("checked_on") or "").strip()[:10]) > today:
+                problems.append(f"{rid}: checked_on {r['checked_on'].strip()} is in the future")
+        except ValueError:
+            pass  # a note such as "day 1" is allowed here; --max-age reports it for prices, limits and laws
+        if used_word(r.get("used_as_evidence", "")) not in YES | NO:
+            problems.append(f"{rid}: used_as_evidence {r['used_as_evidence'].strip()!r} is not yes or no, counted as yes")
         if truthy(r.get("used_as_evidence", "")) and status != "Verified":
             blocking.append(f"{rid}: {status} but used as evidence")
     return problems, blocking, tally
@@ -116,7 +176,6 @@ VOLATILE = re.compile(r"(\bprice|\bpricing|\bcost|\$|\u20ac|\u00a3|\bper month\b
 
 def stale_rows(rows: list[dict], max_age_days: int, today=None) -> list[str]:
     """Warn on Verified rows about a price, limit or law whose checked_on is older than max_age_days."""
-    import datetime as dt
     today = today or dt.date.today()
     warns = []
     for lineno, r in enumerate(rows, start=2):
@@ -139,19 +198,27 @@ DEFAULT_ID = r"\b[A-Z]{1,5}-\d{1,5}\b"
 
 def register_ids(paths, pattern: str = DEFAULT_ID, column: str = "id") -> set[str]:
     """Ids a register defines. A CSV gives its id column. Any other file gives ids that start a heading or a table row."""
-    rx, found = re.compile(pattern), set()
+    rx, found, empty = re.compile(pattern), set(), []
     for path in paths:
-        text = open(path, encoding="utf-8").read()
+        before = len(found)
         if str(path).lower().endswith(".csv"):
-            for row in csv.DictReader(text.splitlines()):
-                found |= set(rx.findall(row.get(column, "") or ""))
+            key = re.sub(r"[\s-]+", "_", column.strip().lower())
+            for row in read_table(path, [key]):
+                found |= {m.group(0) for m in rx.finditer(row[key])}
+            if len(found) == before:
+                empty.append(str(path))
             continue
+        text = read_text(path)
         for line in text.splitlines():
             head = re.match(r"^\s*(?:#{1,6}\s+|\|\s*|[-*]\s+)(.*)", line)
             if head:
                 m = rx.match(head.group(1).strip())
                 if m:
                     found.add(m.group(0))
+        if len(found) == before:
+            empty.append(str(path))
+    if found and empty:
+        print(f"note: no new ids read from {', '.join(empty)}", file=sys.stderr)
     return found
 
 
@@ -177,6 +244,14 @@ def check_ids(text: str, defined: set[str], pattern: str = DEFAULT_ID) -> list[t
 
 
 def main(argv=None, out=sys.stdout) -> int:
+    try:
+        return run(argv, out)
+    except (Stop, OSError, UnicodeError, csv.Error, re.error) as e:
+        print(f"claim_ledger: nothing was checked: {e}", file=out)
+        return 2
+
+
+def run(argv=None, out=sys.stdout) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init")
@@ -203,7 +278,18 @@ def main(argv=None, out=sys.stdout) -> int:
             return 2
         missing = 0
         for report in a.report:
-            for cid, lines in check_ids(open(report, encoding="utf-8").read(), defined, a.pattern):
+            text = read_text(report)
+            cited = cited_ids(text, a.pattern)
+            if not cited:
+                raise Stop(f"{report} cites no id of this shape (see --pattern)")
+            if a.pattern == DEFAULT_ID:
+                known = {d.rsplit("-", 1)[0] for d in defined}
+                other = sorted(c for c in cited if c.rsplit("-", 1)[0] not in known)
+                if other:
+                    print(f"NOT CHECKED: {report} has {', '.join(other)}: the register has no id with this prefix", file=out)
+                if len(other) == len(cited):
+                    raise Stop(f"{report} cites no id with a prefix the register uses")
+            for cid, lines in check_ids(text, defined, a.pattern):
                 missing += 1
                 print(f"MISSING: {report}:{','.join(map(str, lines))} cites {cid}, not in the register", file=out)
         print(f"{missing} missing id(s); register defines {len(defined)}", file=out)
@@ -212,7 +298,9 @@ def main(argv=None, out=sys.stdout) -> int:
         csv.writer(out, lineterminator="\n").writerow(COLUMNS)
         return 0
     if a.cmd in ("urls", "crosscheck"):
-        text = open(a.report, encoding="utf-8").read()
+        text = read_text(a.report)
+        if not extract(text):
+            raise Stop(f"{a.report} has no links")
     if a.cmd == "urls":
         for link in extract(text):
             print(f"{link}\t{fetch_status(link)}" if a.check_urls else link, file=out)
@@ -227,8 +315,9 @@ def main(argv=None, out=sys.stdout) -> int:
             print(f"cited, never used: {s}", file=out)
         print(f"{len(r['suspects'])} suspect(s)", file=out)
         return 1 if r["suspects"] else 0
-    with open(a.ledger, encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = read_table(a.ledger, NEEDED)
+    if all(blank(r) for r in rows):
+        raise Stop(f"{a.ledger} has no rows")
     problems, blocking, tally = check_rows(rows)
     print(" / ".join(f"{name}: {count}" for name, count in tally.items()), file=out)
     for line in problems:
