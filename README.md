@@ -2,12 +2,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Fact Checker Agent: Mark every claim Verified, Unverified or Wrong before merge. A free, open-source AI agent skill from Xtarvrse Skills." width="100%">
+  <img src="assets/banner-light.png" alt="Fact Checker Agent: Mark every claim Verified, Unverified or Wrong before merge. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Fact Checker Agent: AI agent skill for Claude, ChatGPT and Gemini
-
-**Mark every claim Verified, Unverified or Wrong before merge**
 
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.1.0](https://img.shields.io/badge/version-0.1.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/fact-checker-agent/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/fact-checker-agent/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/fact-checker-agent?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/fact-checker-agent/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/fact-checker-agent?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/fact-checker-agent/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/fact-checker-agent/SKILL.md)
 
