@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Fact Checker Agent: Mark every claim Verified, Unverified or Wrong before merge. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Fact Checker Agent: Know which claims in a report you can stand behind before you use it. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Fact Checker Agent: AI agent skill for Claude, ChatGPT and Gemini
