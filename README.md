@@ -57,9 +57,6 @@ A claim cannot be marked Verified until someone writes down where on the source 
 
 **What it won't do:** splitting research into reader briefs (use the [Research Coordinator Agent](https://github.com/bhaweshtibrewal/research-coordinator-agent)) or finding new market figures (use the [Market Research Analyst Agent](https://github.com/bhaweshtibrewal/market-research-analyst-agent)).
 
-**What the script does not see:** `claim_ledger.py` checks the form of the ledger, not the truth: it cannot tell if the evidence is really on the page.
-It sees only full links that start with http, so a source named in words alone is never cross-checked.
-
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
@@ -71,6 +68,9 @@ claims.
 
 For reports that cite ids instead of links, the `ids` command checks that every cited id (such as `CL-12`) exists in
 the source register: a CSV ledger or a Markdown list of sources. The id shape is configurable.
+
+**What the script does not see:** `claim_ledger.py` checks the form of the ledger, not the truth: it cannot tell if the evidence is really on the page.
+It sees only full links that start with http, so a source named in words alone is never cross-checked.
 
 </details>
 
