@@ -2,6 +2,12 @@
 
 All notable changes to Fact Checker Agent are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+- Changed: `SKILL.md` is one good paragraph, the programs and a few rules for safety. The long steps and the set-up are gone. In a blind test on four jobs this short form was kept each time over the long one. Four jobs are a hint, not proof.
+- New: `scripts/check_draft.py` holds the text against your files: names, numbers, dates, sums, quotes and word limits. It reads only and says which files it has read.
+- New: `references/crew.md` for company facts, settings and handing over. Your old `.crew/` files still count.
+
 ## v0.4.2
 
 Fixes to `claim_ledger.py urls --check-urls`. If a script of yours reads its exit code, look at the second line.
