@@ -1,6 +1,6 @@
 # Fact Checker Agent
 
-> Fact Checker Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format. Free under Apache-2.0.
+> Fact Checker Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Know which claims in a report you can stand behind before you use it. Marks every claim Verified, Unverified or Wrong against its source, redoes the arithmetic and blocks the merge while a weak claim is used as evidence. Includes a ledger script that also finds links missing from the cited list and claim ids that do not exist. Free under Apache-2.0.
 
 Fact Checker Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/fact-checker-agent. Apache-2.0. See NOTICE.
