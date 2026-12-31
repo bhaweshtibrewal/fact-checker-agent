@@ -1,4 +1,5 @@
 """Hard inputs that once gave a false "all good". Each test failed on the version before v0.4.1."""
+import contextlib
 import datetime as dt
 import io
 import pathlib
@@ -100,3 +101,58 @@ def test_blank_excel_lines_are_not_claims():
 def test_ids_the_register_does_not_know_are_named():
     code, text = run({"r.md": "See CL-1 and S-9.\n", "g.csv": "﻿ID,claim\nCL-1,x\n"}, "ids", "r.md", "--register", "g.csv")
     assert code == 0 and "NOT CHECKED" in text and "S-9" in text, text
+
+
+@contextlib.contextmanager
+def server(answers):
+    """A web server on this machine. answers: path -> (status, headers, body). Gives its address and the paths it was asked for."""
+    import http.server
+    import threading
+    asked = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            status, headers, body = answers.get(self.path, (404, {}, ""))
+            self.send_response(status)
+            for k, v in headers.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body.encode("utf-8"))
+
+        def log_message(self, *args):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{srv.server_port}", asked
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_addresses_inside_the_network_are_not_called():
+    with server({"/admin?delete=1": (200, {}, "gone")}) as (inside, asked):
+        far = inside.replace("127.0.0.1", "localhost")
+        code, out = run({"r.md": f"See {inside}/admin?delete=1 and {far}/admin?delete=1 and http://169.254.169.254/latest"}, "urls", "r.md", "--check-urls")
+        assert asked == [] and code == 1 and out.count("skipped: private address") == 3, out
+
+
+def test_a_redirect_into_the_network_is_not_followed_and_a_dead_link_is_exit_1():
+    real = cl.is_private
+    with server({"/admin": (200, {}, "x")}) as (inside, asked):
+        with server({"/": (302, {"Location": inside + "/admin"}, ""), "/ok": (200, {}, "x")}) as (at, _):
+            cl.is_private = lambda url: url.startswith(inside)  # as if the second server were on the internet
+            try:
+                code, out = run({"r.md": f"See {at}/ now"}, "urls", "r.md", "--check-urls")
+                assert asked == [] and code == 1 and "leads to a private address" in out, out
+                assert run({"r.md": f"See {at}/ok now"}, "urls", "r.md", "--check-urls") == (0, f"{at}/ok\t200\n")
+                assert run({"r.md": f"See {at}/ok and {at}/dead now"}, "urls", "r.md", "--check-urls")[0] == 1
+                assert run({"r.md": f"See {at}/dead now"}, "urls", "r.md")[0] == 0
+            finally:
+                cl.is_private = real
+
+
+def test_a_link_cannot_steer_the_screen():
+    assert run({"r.md": "See https://a.example/\x1b[2J\u200bx now"}, "urls", "r.md") == (0, "https://a.example/[2Jx\n")

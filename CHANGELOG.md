@@ -2,6 +2,14 @@
 
 All notable changes to Fact Checker Agent are listed here. Versions follow semantic versioning.
 
+## v0.4.2
+
+Fixes to `claim_ledger.py urls --check-urls`. If a script of yours reads its exit code, look at the second line.
+
+- Fixed: it called every address in a report, also ones inside your own network, so a report from somebody else could decide what is called there. These are now skipped and named, also when a page sends you on to one.
+- Fixed: it ended with exit code 0 when links were dead. It is 1 now when a link does not answer with 2xx or was skipped.
+- Fixed: hidden characters and screen control codes inside a link are taken out.
+
 ## v0.4.1
 
 Fixes to `claim_ledger.py`. Some of these gave a false "all good", so run `check`, `crosscheck` and `ids` again on ledgers you passed before.

@@ -16,6 +16,7 @@ Run this before reading a single claim. It is cheap and catches invented sources
    first.
 3. **Fetch.** `urls report.md --check-urls` requests each link once with a short timeout. A 404 or a DNS error settles
    the source as missing. A 200 only proves the page exists. Some sites block scripts (403), so open those by hand.
+   It ends with exit code 1 when a link does not answer with 2xx. Addresses inside your own network are named and never called.
 4. **Then read.** For each claim, open the source and look for the exact statement. Record where you found it.
 
 Large reports: split the claims into batches of about ten and give each batch to a separate checker, then merge the

@@ -3,7 +3,9 @@
 
   python3 claim_ledger.py init > ledger.csv                 an empty ledger with the right columns
   python3 claim_ledger.py urls report.md                    every URL in the report, cleaned and de-duplicated
-  python3 claim_ledger.py urls report.md --check-urls       also fetch each one (off by default; uses the network)
+  python3 claim_ledger.py urls report.md --check-urls       also fetch each one (off by default; uses the network). Exit 1 when
+                                                            one does not answer with 2xx. Addresses inside your own network
+                                                            are skipped and named, also when a page sends you on to one
   python3 claim_ledger.py crosscheck report.md              URLs used in the body but missing from the cited list
   python3 claim_ledger.py check ledger.csv                  exit 1 while weak claims sit in the evidence set
   python3 claim_ledger.py ids report.md --register ledger.csv
@@ -18,10 +20,14 @@ import argparse
 import csv
 import datetime as dt
 import io
+import ipaddress
 import re
+import socket
 import sys
+import unicodedata
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 COLUMNS = ["id", "claim", "source", "status", "checked_on", "evidence", "used_as_evidence", "note"]
 STATUSES = ("Verified", "Unverified", "Wrong")
@@ -59,7 +65,7 @@ def read_table(path, needed) -> list[dict]:
 
 def clean_url(raw: str) -> str:
     """Undo export escapes (https\\://, www\\., \\_), drop trailing punctuation and glued footnote digits."""
-    u = raw.replace("\\", "")
+    u = "".join(c for c in raw.replace("\\", "") if unicodedata.category(c) not in ("Cc", "Cf"))
     while True:
         before = u
         u = u.rstrip(".,;:!?*>")
@@ -102,13 +108,37 @@ def crosscheck(text: str) -> dict:
             "cited_unused": [c[k] for k in c if k not in b]}
 
 
-def fetch_status(url: str, timeout: float = 10.0) -> str:
-    req = urllib.request.Request(url, method="GET", headers={"User-Agent": "fact-checker-agent"})
+def is_private(url):
+    """True when the name leads to an address inside a machine or a network. No address at all: the fetch will say so."""
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        found = {i[4][0] for i in socket.getaddrinfo(urlsplit(url).hostname, None)}
+        return any(not ipaddress.ip_address(a.split("%")[0]).is_global for a in found)
+    except (OSError, UnicodeError, ValueError):
+        return False
+
+
+class NoPrivate(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if is_private(newurl):
+            raise PrivateAddress
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class PrivateAddress(Exception):
+    """A page sent us on to an address inside the network."""
+
+
+def fetch_status(url: str, timeout: float = 10.0) -> str:
+    if is_private(url):
+        return "skipped: private address"
+    try:
+        req = urllib.request.Request(url, method="GET", headers={"User-Agent": "fact-checker-agent"})
+        with urllib.request.build_opener(NoPrivate).open(req, timeout=timeout) as r:
             return str(r.status)
     except urllib.error.HTTPError as e:
         return str(e.code)
+    except PrivateAddress:
+        return "skipped: it leads to a private address"
     except Exception as e:  # DNS failure, timeout, TLS error
         return f"error: {type(e).__name__}"
 
@@ -302,9 +332,12 @@ def run(argv=None, out=sys.stdout) -> int:
         if not extract(text):
             raise Stop(f"{a.report} has no links")
     if a.cmd == "urls":
+        bad = 0
         for link in extract(text):
-            print(f"{link}\t{fetch_status(link)}" if a.check_urls else link, file=out)
-        return 0
+            status = fetch_status(link) if a.check_urls else ""
+            bad += a.check_urls and not status.startswith("2")
+            print(f"{link}\t{status}" if a.check_urls else link, file=out)
+        return 1 if bad else 0
     if a.cmd == "crosscheck":
         r = crosscheck(text)
         if not r["has_cited_list"]:
