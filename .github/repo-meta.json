@@ -1,5 +1,5 @@
 {
-  "description": "Fact Checker Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format. Apache-2.0.",
+  "description": "Fact Checker Agent: a free, open-source AI agent skill for any AI assistant or agent. It marks every claim in a research report Verified, Unverified or Wrong against its source before the report is merged, then blocks the merge while weak claims sit in the evidence. Owns the crew's claim ledger format. Apache-2.0.",
   "homepage": "https://bhaweshtibrewal.com/ai-agents/fact-checker-agent/",
   "topics": [
     "fact-checking",
@@ -9,17 +9,14 @@
     "verification",
     "fact-checker",
     "agent-skills",
-    "claude-skills",
-    "claude-code-skill",
     "agents-md",
-    "codex-skills",
-    "chatgpt-skills",
-    "gemini-skills",
-    "cursor-skills",
-    "copilot-skills",
     "ai-agent-skills",
     "xtarvrse",
-    "open-source"
+    "open-source",
+    "ai-assistant",
+    "agent-skill",
+    "skill-md",
+    "ai-coding-agent"
   ],
   "social_preview": "assets/social-preview.png"
 }
