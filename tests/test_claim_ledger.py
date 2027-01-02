@@ -45,7 +45,7 @@ def write(rows):
 
 
 def test_check_blocks_unverified_evidence():
-    path = write([["c1", "clay holds water", "https://example.org/a", "Verified", "day 1", "para 2", "yes", ""],
+    path = write([["c1", "clay holds water", "https://example.org/a", "Verified", "2026-01-01", "para 2", "yes", ""],
                   ["c2", "worms double yield", "https://example.net/w", "Unverified", "", "", "yes", ""]])
     out = io.StringIO()
     assert cl.main(["check", path], out) == 1
@@ -63,8 +63,8 @@ def test_check_rules_on_fields():
 
 
 def test_clean_ledger_passes():
-    path = write([["c1", "clay holds water", "https://example.org/a", "Verified", "day 1", "para 2", "yes", ""],
-                  ["c3", "sand drains fast", "https://example.org/b", "Wrong", "day 1", "", "no", "page says the opposite"]])
+    path = write([["c1", "clay holds water", "https://example.org/a", "Verified", "2026-01-01", "para 2", "yes", ""],
+                  ["c3", "sand drains fast", "https://example.org/b", "Wrong", "2026-01-01", "", "no", "page says the opposite"]])
     assert cl.main(["check", path], io.StringIO()) == 0
 
 
@@ -141,3 +141,32 @@ def test_scripts_run_with_no_crew_folder():
             assert r.returncode == 0, (s.name, r.stderr)
         assert not os.path.exists(".crew")
     _in_empty_dir(body)
+
+
+# v0.5.2 regression tests (each failed on v0.5.1)
+
+def test_verified_and_wrong_need_a_real_date():
+    rows = [{"id": "a", "claim": "x", "source": "s", "status": "Verified", "checked_on": "day 1", "evidence": "para 2", "used_as_evidence": "yes", "note": ""},
+            {"id": "b", "claim": "y", "source": "s", "status": "Wrong", "checked_on": "last week", "evidence": "", "used_as_evidence": "no", "note": "says 5"},
+            {"id": "c", "claim": "z", "source": "s", "status": "Verified", "checked_on": "2026-11-20", "evidence": "table 1", "used_as_evidence": "yes", "note": ""}]
+    problems, _, _ = cl.check_rows(rows)
+    text = " | ".join(problems)
+    assert "a: checked_on 'day 1' is not a date" in text and "b: checked_on 'last week' is not a date" in text, text
+    assert not any(p.startswith("c:") for p in problems), text
+
+
+def test_ids_expands_a_written_range():
+    with tempfile.TemporaryDirectory() as d:
+        reg = pathlib.Path(d, "register.csv")
+        reg.write_text("id,claim\nCL-1,a\nCL-2,b\nCL-4,c\nCL-5,d\nCL-9,e\n")
+        for cite in ("CL-1 to CL-5", "CL-1\u2013CL-5", "CL-1 - CL-5", "CL-1..CL-5", "CL-1 through CL-5"):
+            rep = pathlib.Path(d, "deck.md")
+            rep.write_text(f"# Deck\nGrowth rests on {cite}.\nAnd CL-9.\n")
+            out = io.StringIO()
+            assert cl.main(["ids", str(rep), "--register", str(reg)], out=out) == 1, (cite, out.getvalue())
+            assert "deck.md:2 cites CL-3" in out.getvalue(), (cite, out.getvalue())
+        rep.write_text("# Deck\nSee CL-1 to CL-99999.\n")  # a typo never expands into a flood
+        out = io.StringIO()
+        cl.main(["ids", str(rep), "--register", str(reg)], out=out)
+        assert out.getvalue().count("MISSING") == 1, out.getvalue()
+

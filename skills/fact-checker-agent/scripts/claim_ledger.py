@@ -9,7 +9,8 @@
   python3 claim_ledger.py crosscheck report.md              URLs used in the body but missing from the cited list
   python3 claim_ledger.py check ledger.csv                  exit 1 while weak claims sit in the evidence set
   python3 claim_ledger.py ids report.md --register ledger.csv
-                                                            exit 1 when a cited id (S-12, CL-104) is not in the register
+                                                            exit 1 when a cited id (S-12, CL-104) is not in the register.
+                                                            A written range (CL-1 to CL-5) counts every id inside it
 
 Standard library only. Nothing is written except what you redirect yourself.
 Exit codes: 0 clean, 1 something to fix, 2 nothing was checked (a missing file, no rows, no links, an unknown column).
@@ -188,11 +189,13 @@ def check_rows(rows: list[dict], today=None) -> tuple[list[str], list[str], dict
             problems.append(f"{rid}: Verified needs evidence (the exact place on the source page)")
         if status == "Wrong" and not (r.get("note") or "").strip():
             problems.append(f"{rid}: Wrong needs a note saying what is wrong")
+        when = (r.get("checked_on") or "").strip()
         try:
-            if dt.date.fromisoformat((r.get("checked_on") or "").strip()[:10]) > today:
-                problems.append(f"{rid}: checked_on {r['checked_on'].strip()} is in the future")
+            if dt.date.fromisoformat(when[:10]) > today:
+                problems.append(f"{rid}: checked_on {when} is in the future")
         except ValueError:
-            pass  # a note such as "day 1" is allowed here; --max-age reports it for prices, limits and laws
+            if when and status != "Unverified":  # "day 1" cannot be rechecked or aged: a Verified or Wrong row needs the day
+                problems.append(f"{rid}: checked_on {when!r} is not a date (write YYYY-MM-DD)")
         if used_word(r.get("used_as_evidence", "")) not in YES | NO:
             problems.append(f"{rid}: used_as_evidence {r['used_as_evidence'].strip()!r} is not yes or no, counted as yes")
         if truthy(r.get("used_as_evidence", "")) and status != "Verified":
@@ -252,12 +255,30 @@ def register_ids(paths, pattern: str = DEFAULT_ID, column: str = "id") -> set[st
     return found
 
 
+RANGE_SPAN = 200  # ids at most; a wider written range is taken as a typo: only its two end points count
+RANGE_JOIN = re.compile(r"\s*(?:\bto\b|\bthrough\b|\.\.|[-\u2013\u2014])\s*$", re.I)
+
+
 def cited_ids(text: str, pattern: str = DEFAULT_ID) -> dict[str, list[int]]:
-    """Every id cited in a document with the line numbers. A written range keeps only its two end points."""
+    """Every id cited in a document with the line numbers. A written range (CL-1 to CL-5, CL-1..CL-5, CL-1 - CL-5) counts
+    every id inside it, when both ends share a prefix and it spans at most RANGE_SPAN ids."""
     rx, cited = re.compile(pattern), {}
     for n, line in enumerate(text.splitlines(), 1):
-        for m in rx.finditer(line):
+        found = list(rx.finditer(line))
+        for m in found:
             cited.setdefault(m.group(0), []).append(n)
+        for a, b in zip(found, found[1:]):
+            ends = [re.fullmatch(r"(.*?)(\d+)", x.group(0)) for x in (a, b)]
+            if not all(ends) or not RANGE_JOIN.fullmatch(line[a.end():b.start()]):
+                continue
+            (pa, lo), (pb, hi) = (e.groups() for e in ends)
+            lo, hi = int(lo), int(hi)
+            if pa != pb or not 0 < hi - lo < RANGE_SPAN or len(str(lo)) != len(ends[0].group(2)):
+                continue  # other prefixes, a backwards or huge range or zero-padded ids (CL-001): left as two ids
+            for k in range(lo + 1, hi):
+                lines = cited.setdefault(f"{pa}{k}", [])
+                if n not in lines:
+                    lines.append(n)
     return cited
 
 

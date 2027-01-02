@@ -2,6 +2,13 @@
 
 All notable changes to Fact Checker Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+Script fixes only. Each has a test that failed before and passes now.
+
+- Fixed: a Verified or Wrong row whose `checked_on` is not a date (such as "day 1") passed. It cannot be checked again or aged, so `check` now names it.
+- Fixed: `ids` kept only the two ends of a written range. `CL-1 to CL-5` (also `CL-1..CL-5` and `CL-1 - CL-5`) now counts every id inside it, up to 200 ids.
+
 ## v0.5.1
 
 - The page has a new title: "Fact Checker: know what's true before you publish". What it runs in stands in the first line under it.
